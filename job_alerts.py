@@ -17,11 +17,14 @@ from pathlib import Path
 import requests
 import yaml
 
+from companies import read_companies
+
 HERE = Path(__file__).resolve().parent
 STATE_FILE = HERE / "seen_jobs.json"
 PAGE_TEMPLATE = HERE / "page.html"
 SITE_FILE = HERE / "site" / "index.html"
 FORGET_AFTER_DAYS = 45  # since the job was last seen on a site
+COMPANY_FORGET_DAYS = 7  # company sites list every open job, so gone means closed
 SENIOR_LEVEL = re.compile(r"\b(?:III|IV|V|(?:\w+er|\w+or|level)\s+[3-9])\b", re.I)
 
 
@@ -44,8 +47,13 @@ def min_years(text):
 
 def classify(job, cfg):
     """Return (roles, level) if the job should be alerted, otherwise None."""
-    title = re.sub(r"[-_/]", " ", job["title"])
+    title = re.sub(r"[-_/\u2010-\u2015]", " ", job["title"])
     roles = [n for n, r in cfg["roles"].items() if has_word(title, r["title_words"])]
+    # Company sites use broader titles ("SoC Design Engineer", "Engineers").
+    extra = cfg.get("company_fields", {}).get(job.get("field"))
+    if extra and not roles and has_word(title, extra["title_words"]):
+        if not has_word(title, extra["skip_words"]):
+            roles = [extra["role"]]
     if not roles or has_word(title, cfg["exclude_words"]) or SENIOR_LEVEL.search(title):
         return None
     years = min_years(job.get("experience"))
@@ -201,38 +209,45 @@ def send_alerts(seen, limit):
 
     if not any(j["alerted"] for j in seen.values()):  # first alert ever
         return summary(f"Job alerts are on: {len(waiting)} current jobs", waiting)
-    for job in waiting[:limit]:
+    if len(waiting) > limit:  # e.g. just after adding companies
+        return summary(f"{len(waiting)} new jobs", waiting)
+    for job in waiting:
         details = " | ".join(x for x in (job["location"], job["level"]) if x)
         if not notify(f"{job['title']} - {job['company']}", details, job["url"]):
             return False
         job["alerted"] = True
-    rest = waiting[limit:]
-    return summary(f"{len(rest)} more new jobs", rest) if rest else True
+    return True
 
 
 # -------------------------------------------------------------------- state
 def key(job):
     """Same title and company on two sites counts as the same job."""
-    return re.sub(r"[^\w]+", " ", f"{job['title']} @ {job['company']}".lower()).strip()
+    text = f"{job['title']} @ {job['company']} {job.get('number', '')}"
+    return re.sub(r"[^\w]+", " ", text.lower()).strip()
 
 
 def save(seen):
-    cutoff = (date.today() - timedelta(days=FORGET_AFTER_DAYS)).isoformat()
-    for k in [k for k, j in seen.items() if j["last_seen"] < cutoff]:
+    def cutoff(job):
+        days = COMPANY_FORGET_DAYS if job.get("company_site") else FORGET_AFTER_DAYS
+        return (date.today() - timedelta(days=days)).isoformat()
+
+    for k in [k for k, j in seen.items() if j["last_seen"] < cutoff(j)]:
         del seen[k]
     temp = STATE_FILE.with_suffix(".tmp")
     temp.write_text(json.dumps(seen, indent=1, ensure_ascii=False), encoding="utf-8")
     temp.replace(STATE_FILE)
 
 
-def build_site(seen, roles, failed, now):
+def build_site(seen, cfg, failed, now):
     fields = ("title", "company", "location", "url", "roles", "level", "found")
     data = {
         "checked": now,
         "failed": failed,
-        "roles": list(roles),
+        "roles": list(cfg["roles"]),
         # Newest first: jobs are added to the file in order.
-        "jobs": [{"id": k, **{f: j[f] for f in fields}} for k, j in reversed(seen.items())],
+        # Words added to exclude_words later also hide jobs found earlier.
+        "jobs": [{"id": k, **{f: j[f] for f in fields}} for k, j in reversed(seen.items())
+                 if not has_word(j["title"], cfg["exclude_words"])],
     }
     # Escaping "<" stops text in a job post from being read as HTML.
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
@@ -262,24 +277,31 @@ def main():
     errors = []
     site_jobs, ok_sites = from_job_sites(cfg, errors)
     list_jobs, ok_lists = from_github_lists(cfg, errors)
+    company_jobs, ok_companies = read_companies(
+        cfg.get("companies") or [],
+        lambda company, title: classify({"title": title, "field": company["field"]}, cfg),
+        errors,
+    )
     for error in errors:
         print("WARNING", error)
 
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     today, new = date.today().isoformat(), {}
-    for job in site_jobs + list_jobs:
+    for job in company_jobs + site_jobs + list_jobs:
         match = classify(job, cfg)
         if not match or not job["url"].startswith(("https://", "http://")):
             continue
         k = key(job)
         if k in seen:
             seen[k]["last_seen"] = today
+            if job.get("field"):  # prefer the company's own link
+                seen[k].update(url=job["url"], company_site=True)
         elif k not in new:
             new[k] = {f: job[f] for f in ("title", "company", "location", "url")} | {
                 "roles": match[0], "level": match[1], "found": now, "last_seen": today,
-                "alerted": not cfg["notifications"],
+                "alerted": not cfg["notifications"], "company_site": bool(job.get("field")),
             }
-    print(f"{len(site_jobs) + len(list_jobs)} jobs read, {len(new)} new matches")
+    print(f"{len(company_jobs) + len(site_jobs) + len(list_jobs)} jobs read, {len(new)} new matches")
 
     if opts.dry_run:
         for j in new.values():
@@ -287,21 +309,21 @@ def main():
                   f"{j['company']} ({j['location']})\n      {j['url']}")
         return 0
 
-    if not ok_sites and not ok_lists:
+    if not ok_sites and not ok_lists and not ok_companies:
         print("ERROR: every source failed, so nothing was checked.")
         return 1
 
     # Unstated levels are added first so clearly junior jobs end up on top.
     seen.update(sorted(new.items(), key=lambda kv: kv[1]["level"] != "level not stated"))
     failed = sorted({re.split(r" / |: ", e)[0] for e in errors})
-    build_site(seen, cfg["roles"], failed, now)
+    build_site(seen, cfg, failed, now)
     save(seen)
     sent_ok = True
     if cfg["notifications"]:
         sent_ok = send_alerts(seen, cfg["max_alerts_per_run"])
         save(seen)
     if cfg.get("searches") and not ok_sites:
-        print("ERROR: every job site failed. Only the GitHub list was checked.")
+        print("ERROR: every job site failed. Only the companies and GitHub list were checked.")
         return 1
     return 0 if sent_ok or not os.environ.get("NTFY_TOPIC", "").strip() else 1
 

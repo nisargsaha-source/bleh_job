@@ -32,7 +32,19 @@ Your topic name stays secret, as do your Applied and Hidden marks. Never write
 the topic name in a file.
 
 The first run looks back 30 days and sends one summary. After that you get one
-alert per new job.
+alert per new job, or a single summary if more than 10 appear at once.
+
+## Companies checked directly
+
+16 careers sites are read directly, as well as the job sites: AMD, Intel,
+Qualcomm, Marvell, Synopsys, Tenstorrent, Hydro One, Ontario Power Generation,
+Toronto Hydro, Siemens, Schneider Electric, Hitachi Energy, Ericsson, Nokia,
+Ciena and BlackBerry QNX. The list is under `companies` in `config.yaml`.
+
+Every open junior job in Canada is included, even older postings, and "found"
+means the day this tool first saw it. A job is removed about a week after it
+leaves the company's site. The log of each run says how many jobs were read from
+each company.
 
 ## Changing what you get
 

@@ -23,6 +23,47 @@ hours_old: 72            # ignore anything posted longer ago than this
 results_per_search: 30
 first_run_days: 30       # the very first check looks back this far
 
+# ---- COMPANY CAREERS SITES -----------------------------------------------
+# Read directly, every open job in Canada, however long ago it was posted.
+# To drop a company, delete its line(s). "field" picks a word list below.
+companies:
+  # Chips and hardware
+  - {name: AMD, field: chips, system: jibe, url: "https://careers.amd.com"}
+  - {name: Intel, field: chips, system: workday, url: "https://intel.wd1.myworkdayjobs.com", sites: [External]}
+  - {name: Qualcomm, field: chips, system: eightfold, url: "https://careers.qualcomm.com", domain: qualcomm.com}
+  - {name: Marvell, field: chips, system: workday, url: "https://marvell.wd1.myworkdayjobs.com", sites: [MarvellCareers, MarvellCareers2]}
+  - {name: Synopsys, field: chips, system: avature, url: "https://synopsys.avature.net/careers", page_size: jobRecordsPerPage, offset: jobOffset}
+  - {name: Tenstorrent, field: chips, system: greenhouse, boards: [tenstorrent, tenstorrentuniversity]}
+  # Power and utilities
+  - {name: Hydro One, field: power, system: successfactors, url: "https://jobs.hydroone.com"}
+  - {name: Ontario Power Generation, field: power, system: successfactors_feed, url: "https://jobs.opg.com"}
+  - {name: Toronto Hydro, field: power, system: successfactors, url: "https://jobs.torontohydro.com"}
+  - {name: Siemens, field: power, system: avature, url: "https://jobs.siemens.com/en_US/externaljobs", page_size: folderRecordsPerPage, offset: folderOffset, shows_location: true}
+  - {name: Schneider Electric, field: power, system: jibe, url: "https://careers.se.com"}
+  - {name: Hitachi Energy, field: power, system: workday, url: "https://hitachi.wd1.myworkdayjobs.com", sites: [hitachi]}
+  # Telecom and devices
+  - {name: Ericsson, field: chips, system: eightfold, url: "https://jobs.ericsson.com", domain: ericsson.com}
+  - {name: Nokia, field: chips, system: oracle, url: "https://fa-evmr-saasfaprod1.fa.ocs.oraclecloud.com", site: CX_1, canada_id: 300000000471544}
+  - {name: Ciena, field: chips, system: workday, url: "https://ciena.wd5.myworkdayjobs.com", sites: [Careers]}
+  - {name: BlackBerry QNX, field: chips, system: workday, url: "https://bb.wd3.myworkdayjobs.com", sites: [QNX, blackberry]}
+
+# Extra title words, used only for the companies above, because their job
+# titles are often too general for the normal lists further down.
+company_fields:
+  chips:
+    role: Computer
+    title_words: [hardware, silicon, SoC, CPU, GPU, DSP, DFT, RF, RFIC, optical, photonics,
+                  verification, validation, emulation, layout, signal integrity, mixed signal,
+                  design engineer, digital design, camera design, radio, BSP, kernel, driver,
+                  low level]
+    skip_words: [mechanical, thermal, marketing, finance, legal]
+  power:
+    role: Electrical
+    title_words: [engineer, engineers, engineering, new grad, grid, protection and control,
+                  high voltage, HVDC, transformer]
+    skip_words: [mechanical, civil, structural, chemical, environmental, forestry, geotechnical,
+                 software, finance, marketing]
+
 # ---- WHICH ROLES ---------------------------------------------------------
 # search_terms: what gets typed into the job sites.
 # title_words:  a job counts only if its title contains one of these.
@@ -43,7 +84,7 @@ junior_words: [junior, jr, entry level, graduate, new grad, trainee,
                associate, assistant engineer, early career, EIT,
                engineer in training]
 # Skipped even if everything else matches.
-exclude_words: [senior, sr, snr, lead, principal, staff, manager, head,
+exclude_words: [intermediate, senior, sr, snr, lead, principal, staff, manager, head,
                 director, chief, architect, expert, specialist, electrician,
                 technician, teacher, lecturer, professor, sales,
                 # Usually for current students. Delete these to get them too.
@@ -53,4 +94,4 @@ include_unstated_level: true
 
 # ---- PHONE ALERTS --------------------------------------------------------
 notifications: true      # false = website only
-max_alerts_per_run: 10   # anything above this is combined into one message
+max_alerts_per_run: 10   # more than this at once are sent as one summary
