@@ -22,7 +22,7 @@ header p{margin:8px 0 0}
 .tools{display:flex;flex-wrap:wrap;gap:10px;padding:16px 0;border-bottom:1px solid var(--line)}
 input,select,button{font:inherit;color:inherit;background:transparent;border:1px solid var(--soft);border-radius:4px;min-height:44px;padding:8px 12px}
 select{background:var(--page)}
-input{flex:1 1 220px;min-width:0}
+input{flex:1 1 100%;min-width:0}
 :focus-visible{outline:3px solid var(--copper);outline-offset:2px}
 h2{font-size:17px;font-weight:700;margin:28px 0 4px}
 ul{list-style:none;margin:0;padding:0}
@@ -56,6 +56,9 @@ footer{color:var(--soft);padding:28px 0 48px;font-size:15px}
     <select id="view" aria-label="Show">
       <option value="open">To review</option><option value="applied">Applied</option><option value="hidden">Hidden</option>
     </select>
+    <select id="sort" aria-label="Sort by">
+      <option value="posted">Newest posted</option><option value="found">Newest found</option>
+    </select>
   </div>
   <div id="list"></div>
   <p id="empty" hidden></p>
@@ -88,10 +91,24 @@ function mark(job, value) {
   try { localStorage.setItem("job-marks", JSON.stringify(marks)); } catch {}
   draw();
 }
-function dayName(d) {
-  const start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
-  const n = Math.round((start(new Date()) - start(d)) / 864e5);
-  return n <= 0 ? "Found today" : n === 1 ? "Found yesterday" : "Found " + d.toLocaleDateString("en-CA", {weekday: "long", month: "long", day: "numeric"});
+const day = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const show = (d, options) => d.toLocaleDateString("en-CA", options);
+function group(date) { // one heading per day for a week, then one per month
+  const n = Math.round((midnight(new Date()) - midnight(date)) / 864e5);
+  if (n <= 0) return "Today";
+  if (n === 1) return "Yesterday";
+  if (n < 7) return show(date, {weekday: "long", month: "long", day: "numeric"});
+  return (n < 31 ? "Earlier in " : "") + show(date, {month: "long", year: "numeric"});
+}
+for (const j of data.jobs) {
+  const found = new Date(j.found), exact = /^\d{4}-/.test(j.posted), short = {month: "short", day: "numeric", year: "numeric"};
+  j.foundOn = found;
+  j.exact = exact;
+  j.old = j.posted === "30+";
+  j.date = exact ? day(j.posted) : midnight(found);
+  j.when = exact ? "Posted " + show(j.date, short)
+    : j.old ? "Posted over 30 days ago" : "No posting date given, found " + show(found, short);
 }
 function draw() {
   const q = $("q").value.trim().toLowerCase(), role = $("role").value, level = $("level").value, view = $("view").value;
@@ -100,15 +117,18 @@ function draw() {
     (!role || j.roles.includes(role)) &&
     (!level || (level === "unstated") === (j.level === UNSTATED)) &&
     (!q || [j.title, j.company, j.location].join(" ").toLowerCase().includes(q)));
+  const byFound = $("sort").value === "found";
+  // Jobs that only say "over 30 days ago" go last, since their real date is unknown.
+  shown.sort((a, b) => byFound ? b.foundOn - a.foundOn : a.old - b.old || b.date - a.date || b.exact - a.exact);
   const list = $("list"); list.replaceChildren();
-  let day, ul;
+  let heading, ul;
   for (const j of shown) {
-    const name = dayName(new Date(j.found));
-    if (name !== day) { day = name; ul = el("ul"); list.append(el("h2", day), ul); }
+    const name = byFound ? group(j.foundOn) : j.old ? "Over 30 days ago, exact date not given" : group(j.date);
+    if (name !== heading) { heading = name; ul = el("ul"); list.append(el("h2", heading), ul); }
     const li = el("li"), info = el("div"), a = el("a", j.title), p = el("p"), acts = el("div", "", "acts");
     a.href = j.url; a.target = "_blank"; a.rel = "noopener noreferrer";
     p.append([j.company, j.location].filter(Boolean).join(", ") + ". ", el("span", j.level[0].toUpperCase() + j.level.slice(1), "level"));
-    info.append(a, p);
+    info.append(a, p, el("p", j.when, "when"));
     for (const [value, label] of [["applied", "Applied"], ["hidden", view === "hidden" ? "Unhide" : "Hide"]]) {
       const b = el("button", label); b.type = "button";
       b.setAttribute("aria-label", label + ": " + j.title);
@@ -127,7 +147,7 @@ if (data.failed.length) {
   $("problem").hidden = false;
   $("problem").textContent = `The last check could not fully load ${data.failed.map(n => ({linkedin: "LinkedIn", indeed: "Indeed", "github list": "the GitHub list"})[n] || n).join(" and ")}, so some jobs may be missing.`;
 }
-for (const id of ["q", "role", "level", "view"]) $(id).addEventListener("input", draw);
+for (const id of ["q", "role", "level", "view", "sort"]) $(id).addEventListener("input", draw);
 draw();
 </script>
 </body>

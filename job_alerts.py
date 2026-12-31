@@ -17,7 +17,7 @@ from pathlib import Path
 import requests
 import yaml
 
-from companies import read_companies
+from companies import posted_date, read_companies
 
 HERE = Path(__file__).resolve().parent
 STATE_FILE = HERE / "seen_jobs.json"
@@ -112,6 +112,7 @@ def from_job_sites(cfg, errors):
                                 location=clean(row.get("location")),
                                 url=clean(row.get("job_url")),
                                 experience=clean(row.get("experience_range")),
+                                posted=posted_date(clean(row.get("date_posted"))),
                                 source=site,
                             )
                         )
@@ -149,6 +150,7 @@ def from_github_lists(cfg, errors):
                     company=clean(row.get("company_name")),
                     location=", ".join(places[:3]),
                     url=clean(row.get("url")),
+                    posted=posted_date(row.get("date_posted")),
                     source="github list",
                     junior_source=True,
                 )
@@ -212,7 +214,9 @@ def send_alerts(seen, limit):
     if len(waiting) > limit:  # e.g. just after adding companies
         return summary(f"{len(waiting)} new jobs", waiting)
     for job in waiting:
-        details = " | ".join(x for x in (job["location"], job["level"]) if x)
+        posted = job.get("posted")
+        when = "posted over 30 days ago" if posted == "30+" else posted and f"posted {posted}"
+        details = " | ".join(x for x in (job["location"], job["level"], when) if x)
         if not notify(f"{job['title']} - {job['company']}", details, job["url"]):
             return False
         job["alerted"] = True
@@ -244,9 +248,9 @@ def build_site(seen, cfg, failed, now):
         "checked": now,
         "failed": failed,
         "roles": list(cfg["roles"]),
-        # Newest first: jobs are added to the file in order.
+        # Most recently found first. The page then sorts by posting date.
         # Words added to exclude_words later also hide jobs found earlier.
-        "jobs": [{"id": k, **{f: j[f] for f in fields}} for k, j in reversed(seen.items())
+        "jobs": [{"id": k, "posted": j.get("posted", ""), **{f: j[f] for f in fields}} for k, j in reversed(seen.items())
                  if not has_word(j["title"], cfg["exclude_words"])],
     }
     # Escaping "<" stops text in a job post from being read as HTML.
@@ -270,7 +274,9 @@ def main():
     first_run = not STATE_FILE.exists()
     seen = {} if first_run else json.loads(STATE_FILE.read_text(encoding="utf-8"))
 
-    if first_run:  # start with a fuller list
+    # Look further back on the first run, and once more for jobs saved before
+    # posting dates were kept, so that those get their dates too.
+    if first_run or any("posted" not in j for j in seen.values()):
         cfg["hours_old"] = cfg["first_run_days"] * 24
         cfg["results_per_search"] *= 2
 
@@ -294,10 +300,12 @@ def main():
         k = key(job)
         if k in seen:
             seen[k]["last_seen"] = today
+            if job["posted"] and seen[k].get("posted", "") in ("", "30+"):
+                seen[k]["posted"] = job["posted"]
             if job.get("field"):  # prefer the company's own link
                 seen[k].update(url=job["url"], company_site=True)
         elif k not in new:
-            new[k] = {f: job[f] for f in ("title", "company", "location", "url")} | {
+            new[k] = {f: job[f] for f in ("title", "company", "location", "url", "posted")} | {
                 "roles": match[0], "level": match[1], "found": now, "last_seen": today,
                 "alerted": not cfg["notifications"], "company_site": bool(job.get("field")),
             }
@@ -315,6 +323,9 @@ def main():
 
     # Unstated levels are added first so clearly junior jobs end up on top.
     seen.update(sorted(new.items(), key=lambda kv: kv[1]["level"] != "level not stated"))
+    if ok_sites:
+        for j in seen.values():
+            j.setdefault("posted", "")
     failed = sorted({re.split(r" / |: ", e)[0] for e in errors})
     build_site(seen, cfg, failed, now)
     save(seen)

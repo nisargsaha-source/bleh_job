@@ -41,10 +41,16 @@ Qualcomm, Marvell, Synopsys, Tenstorrent, Hydro One, Ontario Power Generation,
 Toronto Hydro, Siemens, Schneider Electric, Hitachi Energy, Ericsson, Nokia,
 Ciena and BlackBerry QNX. The list is under `companies` in `config.yaml`.
 
-Every open junior job in Canada is included, even older postings, and "found"
-means the day this tool first saw it. A job is removed about a week after it
+Every open junior job in Canada is included, even older postings. A job is removed about a week after it
 leaves the company's site. The log of each run says how many jobs were read from
 each company.
+
+## Dates and order
+
+The website sorts by the date each job was posted, newest first. Switch to
+**Newest found** to see what the latest checks added, whatever its posting date.
+Some sites give no date, so those jobs show the day they were found instead. Some
+only say "over 30 days ago", and those go at the bottom.
 
 ## Changing what you get
 

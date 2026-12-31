@@ -2,10 +2,11 @@
 
 Most companies use one of a few careers systems, so there is one reader per
 system. The company list is in config.yaml. Each reader returns a list of
-{"title", "location", "url"} for every open job it finds in Canada.
+{"title", "location", "url", "posted"} for every open job it finds in Canada.
 """
 import re
 import time
+from datetime import date, datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote, unquote, urljoin, urlparse
 from xml.etree import ElementTree
@@ -51,8 +52,51 @@ class Site:
             return response
 
 
-def job(title, location, url):
+DATE_FORMATS = ("%d-%b-%Y", "%b %d, %Y", "%B %d, %Y", "%d %b %Y", "%d %B %Y",
+                "%a, %d %b %Y", "%d/%b/%Y")
+
+
+def posted_date(value):
+    """Any site's way of writing a date, as "YYYY-MM-DD".
+
+    "30+" means posted more than 30 days ago with no exact date (Workday).
+    "" means the site gives no date.
+    """
+    if value is None or value != value or value == "":
+        return ""
+    if isinstance(value, (int, float)):  # seconds since 1970
+        day = datetime.fromtimestamp(value, timezone.utc).date()
+    else:
+        text = " ".join(str(value).split())
+        ago = re.search(r"(\d+)(\+?) days? ago", text, re.I)
+        if ago and ago[2]:
+            return "30+"
+        if ago:
+            day = date.today() - timedelta(days=int(ago[1]))
+        elif re.search(r"\btoday\b", text, re.I):
+            day = date.today()
+        elif re.search(r"\byesterday\b", text, re.I):
+            day = date.today() - timedelta(days=1)
+        else:
+            day = None
+            try:
+                day = date.fromisoformat(text[:10])
+            except ValueError:
+                pass
+            for style in DATE_FORMATS if day is None else ():
+                try:  # an RSS date also has a time after the first 16 characters
+                    day = datetime.strptime(text[:16] if style[1] == "a" else text, style).date()
+                    break
+                except ValueError:
+                    continue
+            if day is None:
+                return ""
+    return min(day, date.today()).isoformat()
+
+
+def job(title, location, url, posted=None):
     return {
+        "posted": posted_date(posted),
         "title": " ".join((title or "").split()),
         "location": " ".join((location or "").split()),
         "url": url,
@@ -72,7 +116,7 @@ def greenhouse(site, company, wanted):
         for row in rows:
             places = canadian(re.split(r"[;|]", row["location"]["name"]))
             if places:
-                jobs.append(job(row["title"], places, row["absolute_url"]))
+                jobs.append(job(row["title"], places, row["absolute_url"], row.get("first_published")))
     return jobs
 
 
@@ -87,7 +131,8 @@ def eightfold(site, company, wanted):
         for row in rows:
             places = canadian(row.get("locations") or [])
             if places:
-                jobs.append(job(row["name"], places, urljoin(company["url"], row["positionUrl"])))
+                url = urljoin(company["url"], row["positionUrl"])
+                jobs.append(job(row["name"], places, url, row.get("postedTs")))
         start += len(rows)
         if not rows or start >= data["count"]:
             break
@@ -107,7 +152,7 @@ def oracle(site, company, wanted):
         rows = result["requisitionList"]
         for row in rows:
             url = f"{host}/hcmUI/CandidateExperience/en/sites/{number}/job/{row['Id']}"
-            jobs.append(job(row["Title"], "Canada", url))
+            jobs.append(job(row["Title"], "Canada", url, row.get("PostedDate")))
         offset += len(rows)
         if not rows or offset >= result["TotalJobsCount"]:
             break
@@ -149,7 +194,7 @@ def workday(site, company, wanted):
                 if not row.get("title") or not row.get("externalPath"):
                     continue
                 path, place = row["externalPath"], row.get("locationsText") or ""
-                found = job(row["title"], place, f"{host}/{name}{path}")
+                found = job(row["title"], place, f"{host}/{name}{path}", row.get("postedOn"))
                 if re.fullmatch(r"\d+ Locations", place):
                     found["location"] = f"Canada ({place.lower()})" if facet else ""
                 if not facet and not CANADA.search(found["location"]):
@@ -192,7 +237,8 @@ def avature(site, company, wanted):
             line = next((x for x in text.split("\n") if x != title and CANADA.search(x)), "")
             if company.get("shows_location") and not line and "Multiple Locations" not in text:
                 continue  # a job elsewhere that only mentions Canada
-            jobs.append(job(title, line[:80] or "Canada (see posting)", url))
+            day = re.search(r"\b\d{1,2}-[A-Za-z]{3}-\d{4}\b", text)
+            jobs.append(job(title, line[:80] or "Canada (see posting)", url, day and day[0]))
         if len(seen) == before:
             break
     return jobs
@@ -215,7 +261,9 @@ def successfactors(site, company, wanted):
             seen.add(url)
             row = link.find_parent("tr") or link.find_parent("li")
             place = row.select_one(".jobLocation") if row else None
-            found = job(title, place.get_text(" ", strip=True) if place else "Canada", url)
+            day = row.select_one(".jobDate") if row else None
+            found = job(title, place.get_text(" ", strip=True) if place else "Canada", url,
+                        day and day.get_text(" ", strip=True))
             # Utilities reuse plain titles like "Engineer", so tell postings apart by number.
             found["number"] = url.rstrip("/").split("/")[-1]
             jobs.append(found)
@@ -239,7 +287,8 @@ def successfactors_feed(site, company, wanted):
         if not title and url:
             title = unquote(url.split("/job/")[-1].split("/")[0]).replace("-", " ")
         if url:
-            jobs.append(job(title, place or "Canada", url))
+            day = fields.get("pubDate") or fields.get("publish_date") or fields.get("date")
+            jobs.append(job(title, place or "Canada", url, day))
     return jobs
 
 
@@ -254,7 +303,7 @@ def jibe(site, company, wanted):
             if country not in ("Canada", "CA") and not CANADA.search(place):
                 continue
             url = f"{company['url']}/jobs/{quote(str(row.get('slug') or row['req_id']))}"
-            jobs.append(job(row["title"], place or "Canada", url))
+            jobs.append(job(row["title"], place or "Canada", url, row.get("posted_date")))
         read += len(rows)
         if not rows or read >= int(data.get("totalCount") or 0):
             break
