@@ -1,0 +1,68 @@
+name: Job alerts
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Only send a test notification
+        type: boolean
+        default: false
+
+permissions:
+  contents: write            # to save the list of jobs
+
+concurrency:
+  group: job-alerts
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      site: ${{ steps.site.outcome }}
+    env:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Send a test notification
+        if: ${{ inputs.test }}
+        run: python job_alerts.py --test
+      - name: Check for new jobs
+        if: ${{ !inputs.test }}
+        run: python job_alerts.py
+      - name: Save the list
+        if: ${{ always() && !inputs.test }}
+        run: |
+          [ -f seen_jobs.json ] || exit 0
+          git config user.name "job-alerts"
+          git config user.email "job-alerts@users.noreply.github.com"
+          git add seen_jobs.json
+          git diff --cached --quiet || { git commit -m "Update jobs" && git push; }
+      - name: Package the website
+        id: site
+        if: ${{ always() && hashFiles('site/index.html') != '' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  publish:
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.site == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish the website
+        id: deploy
+        uses: actions/deploy-pages@v5

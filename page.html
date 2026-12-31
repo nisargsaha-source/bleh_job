@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Junior ECE jobs in Canada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--board:#0c5a3c;--on-board:#f3faf6;--page:#fff;--ink:#15231c;--soft:#55675e;--line:#d5dfd9;--copper:#a35a16;--tint:#edf4f0}
+@media (prefers-color-scheme:dark){:root{--board:#0a4530;--page:#13201a;--ink:#e6efea;--soft:#a0b3a9;--line:#2c3f35;--copper:#e39a57;--tint:#1b2d24}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+header{background:var(--board);color:var(--on-board);padding:30px 0 24px}
+h1{margin:0;font-size:clamp(28px,6vw,42px);font-weight:750;font-stretch:88%;line-height:1.08}
+header p{margin:8px 0 0}
+#problem{background:var(--on-board);color:#5c2f05;padding:10px 14px;margin-top:16px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding:16px 0;border-bottom:1px solid var(--line)}
+input,select,button{font:inherit;color:inherit;background:transparent;border:1px solid var(--soft);border-radius:4px;min-height:44px;padding:8px 12px}
+select{background:var(--page)}
+input{flex:1 1 220px;min-width:0}
+:focus-visible{outline:3px solid var(--copper);outline-offset:2px}
+h2{font-size:17px;font-weight:700;margin:28px 0 4px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+svg{width:44px;height:30px;fill:none;stroke:var(--copper);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+li a{color:inherit;font-size:18px;font-weight:650;line-height:1.25;text-decoration-color:var(--copper);text-underline-offset:3px;overflow-wrap:anywhere}
+li p{margin:3px 0 0;color:var(--soft);overflow-wrap:anywhere}
+.level{color:var(--ink)}
+.acts{display:flex;gap:8px}
+.acts button{font-size:15px;border-color:var(--line)}
+.acts button:hover{background:var(--tint)}
+.acts [aria-pressed=true]{background:var(--board);color:var(--on-board);border-color:var(--board)}
+#empty{padding:36px 0;color:var(--soft)}
+footer{color:var(--soft);padding:28px 0 48px;font-size:15px}
+@media (max-width:600px){li{grid-template-columns:36px 1fr;align-items:start}svg{width:36px}.acts{grid-column:2}select{flex:1 1 40%;min-width:0}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Junior ECE jobs in Canada</h1>
+  <p id="status"></p>
+  <div id="problem" role="status" hidden></div>
+</div></header>
+<main class="wrap">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search title, company or city" aria-label="Search title, company or city">
+    <select id="role" aria-label="Field"></select>
+    <select id="level" aria-label="Level">
+      <option value="">Any level</option><option value="junior">Stated junior</option><option value="unstated">Level not stated</option>
+    </select>
+    <select id="view" aria-label="Show">
+      <option value="open">To review</option><option value="applied">Applied</option><option value="hidden">Hidden</option>
+    </select>
+  </div>
+  <div id="list"></div>
+  <p id="empty" hidden></p>
+  <footer>Jobs leave this list about 45 days after they were last seen, so some may already be closed. Your Applied and Hidden marks are saved only in this browser.</footer>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const UNSTATED = "level not stated";
+let marks = {};
+try { marks = JSON.parse(localStorage.getItem("job-marks")) || {}; } catch {}
+const SYMBOLS = { // schematic symbols: a resistor and a chip
+  Electrical: "M1 15h8l3-9 5 18 5-18 5 18 5-18 3 9h8",
+  Computer: "M12 4h20v22H12zM4 9h8M4 15h8M4 21h8M32 9h8M32 15h8M32 21h8"
+};
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function symbol(role) {
+  const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+  s.setAttribute("viewBox", "0 0 44 30"); s.setAttribute("role", "img"); s.setAttribute("aria-label", role);
+  p.setAttribute("d", SYMBOLS[role] || SYMBOLS.Computer); s.append(p); return s;
+}
+function mark(job, value) {
+  if (marks[job.id] === value) delete marks[job.id]; else marks[job.id] = value;
+  try { localStorage.setItem("job-marks", JSON.stringify(marks)); } catch {}
+  draw();
+}
+function dayName(d) {
+  const start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  const n = Math.round((start(new Date()) - start(d)) / 864e5);
+  return n <= 0 ? "Found today" : n === 1 ? "Found yesterday" : "Found " + d.toLocaleDateString("en-CA", {weekday: "long", month: "long", day: "numeric"});
+}
+function draw() {
+  const q = $("q").value.trim().toLowerCase(), role = $("role").value, level = $("level").value, view = $("view").value;
+  const shown = data.jobs.filter(j =>
+    (marks[j.id] || "open") === view &&
+    (!role || j.roles.includes(role)) &&
+    (!level || (level === "unstated") === (j.level === UNSTATED)) &&
+    (!q || [j.title, j.company, j.location].join(" ").toLowerCase().includes(q)));
+  const list = $("list"); list.replaceChildren();
+  let day, ul;
+  for (const j of shown) {
+    const name = dayName(new Date(j.found));
+    if (name !== day) { day = name; ul = el("ul"); list.append(el("h2", day), ul); }
+    const li = el("li"), info = el("div"), a = el("a", j.title), p = el("p"), acts = el("div", "", "acts");
+    a.href = j.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    p.append([j.company, j.location].filter(Boolean).join(", ") + ". ", el("span", j.level[0].toUpperCase() + j.level.slice(1), "level"));
+    info.append(a, p);
+    for (const [value, label] of [["applied", "Applied"], ["hidden", view === "hidden" ? "Unhide" : "Hide"]]) {
+      const b = el("button", label); b.type = "button";
+      b.setAttribute("aria-label", label + ": " + j.title);
+      if (value === "applied") b.setAttribute("aria-pressed", marks[j.id] === "applied");
+      b.onclick = () => mark(j, value); acts.append(b);
+    }
+    li.append(symbol(j.roles[0]), info, acts); ul.append(li);
+  }
+  $("empty").hidden = shown.length > 0;
+  $("empty").textContent = q || role || level ? "No jobs match these filters. Clear the search or pick a wider option."
+    : view === "open" ? "Nothing to review right now. New jobs appear here after the next check." : "Nothing marked here yet.";
+}
+$("role").append(new Option("All fields", ""), ...data.roles.map(r => new Option(r, r)));
+$("status").textContent = `${data.jobs.length} jobs listed, last checked ${new Date(data.checked).toLocaleString("en-CA", {dateStyle: "medium", timeStyle: "short"})}`;
+if (data.failed.length) {
+  $("problem").hidden = false;
+  $("problem").textContent = `The last check could not fully load ${data.failed.map(n => ({linkedin: "LinkedIn", indeed: "Indeed", "github list": "the GitHub list"})[n] || n).join(" and ")}, so some jobs may be missing.`;
+}
+for (const id of ["q", "role", "level", "view"]) $(id).addEventListener("input", draw);
+draw();
+</script>
+</body>
+</html>

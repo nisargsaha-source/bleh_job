@@ -1,0 +1,56 @@
+# ---- WHERE TO LOOK -------------------------------------------------------
+# Each entry is one set of websites + one place. Every search term below is
+# run on each. Copy a block to add another country.
+searches:
+  - sites: [indeed, linkedin]
+    location: Canada
+    country_indeed: canada
+
+  # To focus on one area, change location, e.g. "Toronto, ON".
+  # Other sites you can add: glassdoor, google, zip_recruiter
+
+# Community-maintained list of new-grad jobs. It is mostly US jobs, so only
+# postings with a Canadian location are kept.
+github_lists:
+  enabled: true
+  only_locations: [Canada]   # [] means everywhere
+  urls:
+    - https://raw.githubusercontent.com/SimplifyJobs/New-Grad-Positions/dev/.github/scripts/listings.json
+    # Internships:
+    # - https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json
+
+hours_old: 72            # ignore anything posted longer ago than this
+results_per_search: 30
+first_run_days: 30       # the very first check looks back this far
+
+# ---- WHICH ROLES ---------------------------------------------------------
+# search_terms: what gets typed into the job sites.
+# title_words:  a job counts only if its title contains one of these.
+roles:
+  Electrical:
+    search_terms: [electrical engineer, electronics engineer]
+    title_words: [electrical, electronic, electronics, EEE, power systems,
+                  substation, PCB, analog, circuit]
+  Computer:
+    search_terms: [computer engineer, embedded engineer, hardware engineer]
+    title_words: [computer engineer, computer engineering, embedded, firmware,
+                  FPGA, VLSI, ASIC, RTL, hardware engineer, hardware developer,
+                  hardware design, design verification, physical design]
+
+# ---- WHAT COUNTS AS JUNIOR -----------------------------------------------
+max_years_experience: 2
+junior_words: [junior, jr, entry level, graduate, new grad, trainee,
+               associate, assistant engineer, early career, EIT,
+               engineer in training]
+# Skipped even if everything else matches.
+exclude_words: [senior, sr, snr, lead, principal, staff, manager, head,
+                director, chief, architect, expert, specialist, electrician,
+                technician, teacher, lecturer, professor, sales,
+                # Usually for current students. Delete these to get them too.
+                intern, internship, co op, coop, stagiaire, apprentice]
+# Many posts never state a level. true = send them, marked "level not stated".
+include_unstated_level: true
+
+# ---- PHONE ALERTS --------------------------------------------------------
+notifications: true      # false = website only
+max_alerts_per_run: 10   # anything above this is combined into one message
