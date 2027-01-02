@@ -823,7 +823,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T07:42:42+00:00",
-  "last_seen": "2026-12-31",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "posted": "2026-12-11"
  },
@@ -1006,7 +1006,7 @@
   ],
   "level": "junior",
   "found": "2026-12-31T07:42:42+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "posted": "2026-12-08"
  },
@@ -1679,7 +1679,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1694,7 +1694,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1709,7 +1709,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1724,7 +1724,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1739,7 +1739,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1754,7 +1754,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1769,7 +1769,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1784,7 +1784,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1799,7 +1799,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1814,7 +1814,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1844,7 +1844,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1859,7 +1859,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1874,7 +1874,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1889,7 +1889,7 @@
   ],
   "level": "level not stated",
   "found": "2026-12-31T21:32:43+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": true
  },
@@ -1994,7 +1994,7 @@
   ],
   "level": "level not stated",
   "found": "2027-01-01T07:25:17+00:00",
-  "last_seen": "2027-01-01",
+  "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": false
  },
@@ -2294,6 +2294,36 @@
   ],
   "level": "level not stated",
   "found": "2027-01-02T06:55:34+00:00",
+  "last_seen": "2027-01-02",
+  "alerted": true,
+  "company_site": false
+ },
+ "embedded software engineer dana incorporated": {
+  "title": "Embedded Software Engineer",
+  "company": "Dana Incorporated",
+  "location": "Boucherville, Quebec, Canada",
+  "url": "https://www.linkedin.com/jobs/view/4437714533",
+  "posted": "2027-01-02",
+  "roles": [
+   "Computer"
+  ],
+  "level": "level not stated",
+  "found": "2027-01-02T16:32:52+00:00",
+  "last_seen": "2027-01-02",
+  "alerted": true,
+  "company_site": false
+ },
+ "firmware engineer 26 29600 us tech solutions": {
+  "title": "Firmware Engineer # 26-29600",
+  "company": "US Tech Solutions",
+  "location": "Vancouver, British Columbia, Canada",
+  "url": "https://www.linkedin.com/jobs/view/4499380427",
+  "posted": "2026-12-31",
+  "roles": [
+   "Computer"
+  ],
+  "level": "level not stated",
+  "found": "2027-01-02T16:32:52+00:00",
   "last_seen": "2027-01-02",
   "alerted": true,
   "company_site": false
